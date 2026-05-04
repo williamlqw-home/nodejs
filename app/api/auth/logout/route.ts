@@ -1,0 +1,14 @@
+import { NextResponse } from "next/server";
+import { clearSession } from "@/lib/auth";
+import { assertSameOrigin } from "@/lib/request";
+
+export async function POST(request: Request) {
+  try {
+    assertSameOrigin(request);
+    await clearSession();
+  } catch {
+    await clearSession();
+  }
+
+  return NextResponse.redirect(new URL("/", request.url));
+}

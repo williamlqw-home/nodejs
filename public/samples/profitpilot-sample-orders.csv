@@ -1,0 +1,4 @@
+order_id,order_date,seller_sku,product_name,quantity,paid_amount,seller_discount,commission_fee,payment_fee,shipping_fee,free_shipping_fee,advertising_cost,affiliate_commission,refund,order_status
+SP-2001,2026-05-02,SKIN-GLW-30,Glow Serum 30ml,1,59,3,4.2,1.1,5,2.5,1.8,0,0,COMPLETED
+SP-2002,2026-05-02,PET-BOWL-S,Stainless Pet Bowl,2,38,2,2.6,0.9,4,1.5,0.8,0,0,COMPLETED
+SP-2003,2026-05-03,UNKNOWN-NEW,Unknown Imported Item,1,42,0,3.1,1.0,4,0,0,0,0,COMPLETED

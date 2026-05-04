@@ -1,0 +1,178 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String         @id @default(cuid())
+  email        String         @unique
+  name         String?
+  passwordHash String
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+  sessions     AuthSession[]
+  subscription Subscription?
+  shops        Shop[]
+  productCosts ProductCost[]
+  orders       Order[]
+  csvImports   CsvImport[]
+  billingEvents BillingEvent[]
+}
+
+model AuthSession {
+  id        String   @id @default(cuid())
+  userId    String
+  tokenHash String   @unique
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model Plan {
+  id                String         @id @default(cuid())
+  code              String         @unique
+  name              String
+  priceMonthly      Float
+  currency          String         @default("MYR")
+  shopLimit         Int
+  monthlyOrderLimit Int
+  features          String
+  active            Boolean        @default(true)
+  subscriptions     Subscription[]
+}
+
+model Subscription {
+  id                    String    @id @default(cuid())
+  userId                String    @unique
+  planCode              String    @default("FREE")
+  status                String    @default("FREE")
+  paypalSubscriptionId  String?   @unique
+  payerEmail            String?
+  activatedAt           DateTime?
+  cancelledAt           DateTime?
+  currentPeriodStart    DateTime?
+  currentPeriodEnd      DateTime?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  plan                  Plan      @relation(fields: [planCode], references: [code])
+  billingEvents         BillingEvent[]
+}
+
+model Shop {
+  id          String      @id @default(cuid())
+  userId      String
+  name        String
+  marketplace String
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+  user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  orders      Order[]
+
+  @@unique([userId, marketplace, name])
+  @@index([userId, marketplace])
+}
+
+model ProductCost {
+  id                     String      @id @default(cuid())
+  userId                 String
+  marketplace            String
+  sku                    String
+  productName            String
+  productCost            Float       @default(0)
+  packagingCost          Float       @default(0)
+  defaultShippingSubsidy Float       @default(0)
+  defaultAdsCost         Float       @default(0)
+  active                 Boolean     @default(true)
+  createdAt              DateTime    @default(now())
+  updatedAt              DateTime    @updatedAt
+  user                   User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, marketplace, sku])
+  @@index([userId, active])
+}
+
+model Order {
+  id              String      @id @default(cuid())
+  userId          String
+  shopId          String
+  marketplace     String
+  orderId         String
+  orderDate       DateTime
+  sku             String
+  productName     String
+  quantity        Int
+  grossRevenue    Float       @default(0)
+  sellerDiscount  Float       @default(0)
+  platformFee     Float       @default(0)
+  transactionFee  Float       @default(0)
+  shippingFee     Float       @default(0)
+  shippingSubsidy Float       @default(0)
+  adsCost         Float       @default(0)
+  affiliateFee    Float       @default(0)
+  refundAmount    Float       @default(0)
+  productCost     Float       @default(0)
+  packagingCost   Float       @default(0)
+  netProfit       Float       @default(0)
+  marginPercent   Float       @default(0)
+  costMissing     Boolean     @default(false)
+  status          String      @default("COMPLETED")
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+  user            User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  shop            Shop        @relation(fields: [shopId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, marketplace, orderId])
+  @@index([userId, orderDate])
+  @@index([userId, marketplace])
+  @@index([userId, sku])
+  @@map("orders")
+}
+
+model CsvImport {
+  id           String      @id @default(cuid())
+  userId       String
+  marketplace  String
+  fileName     String
+  rowsImported Int
+  rowsSkipped  Int
+  errors       String?
+  createdAt    DateTime    @default(now())
+  user         User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+}
+
+model BillingEvent {
+  id                   String        @id @default(cuid())
+  userId               String?
+  subscriptionId        String?
+  paypalEventId         String?       @unique
+  eventType             String
+  status                String?
+  rawPayload            String?
+  createdAt             DateTime      @default(now())
+  user                  User?         @relation(fields: [userId], references: [id], onDelete: SetNull)
+  subscription          Subscription? @relation(fields: [subscriptionId], references: [id], onDelete: SetNull)
+
+  @@index([userId, createdAt])
+  @@index([subscriptionId])
+}
+
+model WebhookEvent {
+  id             String    @id @default(cuid())
+  paypalEventId  String    @unique
+  eventType      String
+  resourceType   String?
+  processed      Boolean   @default(false)
+  rawPayload     String
+  createdAt      DateTime  @default(now())
+  processedAt    DateTime?
+}
